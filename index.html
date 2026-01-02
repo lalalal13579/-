@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>每日数独</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            min-height: 100vh;
+            transition: background 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        body.light-theme {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        body.dark-theme {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+        }
+
+        .app {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .main-content {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .dark-theme .main-content {
+            background: rgba(30, 30, 50, 0.95);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        .dark-theme .header {
+            background: rgba(30, 30, 50, 0.95);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            font-size: 32px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .theme-btn,
+        .history-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .theme-btn:hover,
+        .history-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .difficulty-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .diff-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: transparent;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .diff-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .diff-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .new-game-btn {
+            padding: 10px 20px;
+            background: #764ba2;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .new-game-btn:hover {
+            background: #5a3a7a;
+            transform: translateY(-2px);
+        }
+
+        .sudoku-board {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            background: #fff;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.2);
+        }
+
+        .dark-theme .sudoku-board {
+            background: #2a2a4a;
+            border-color: #764ba2;
+            box-shadow: 0 4px 16px rgba(118, 75, 162, 0.3);
+        }
+
+        .board-row {
+            display: flex;
+            gap: 0;
+        }
+
+        .cell {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid #e0e0e0;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .dark-theme .cell {
+            border-color: #3a3a5a;
+            color: #fff;
+        }
+
+        .cell:hover:not(.initial) {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .cell.initial {
+            color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+            cursor: default;
+        }
+
+        .dark-theme .cell.initial {
+            color: #a78bfa;
+            background: rgba(167, 139, 250, 0.1);
+        }
+
+        .cell.user-input {
+            color: #333;
+        }
+
+        .dark-theme .cell.user-input {
+            color: #e0e0e0;
+        }
+
+        .cell.selected {
+            background: #667eea !important;
+            color: white !important;
+        }
+
+        .cell.related {
+            background: rgba(102, 126, 234, 0.15);
+        }
+
+        .dark-theme .cell.related {
+            background: rgba(167, 139, 250, 0.15);
+        }
+
+        .cell.same-number {
+            background: rgba(255, 193, 7, 0.3);
+        }
+
+        .cell.error {
+            background: rgba(244, 67, 54, 0.2) !important;
+            color: #f44336 !important;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .cell.border-right {
+            border-right: 3px solid #667eea;
+        }
+
+        .dark-theme .cell.border-right {
+            border-right-color: #764ba2;
+        }
+
+        .cell.border-bottom {
+            border-bottom: 3px solid #667eea;
+        }
+
+        .dark-theme .cell.border-bottom {
+            border-bottom-color: #764ba2;
+        }
+
+        .notes {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 100%;
+            height: 100%;
+            padding: 2px;
+        }
+
+        .note-cell {
+            font-size: 10px;
+            color: #999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dark-theme .note-cell {
+            color: #777;
+        }
+
+        .note-cell.active {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .dark-theme .note-cell.active {
+            color: #a78bfa;
+        }
+
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .info-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-radius: 10px;
+        }
+
+        .timer,
+        .difficulty-display {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .dark-theme .timer,
+        .dark-theme .difficulty-display {
+            color: #a78bfa;
+        }
+
+        .timer-icon,
+        .difficulty-icon {
+            font-size: 20px;
+        }
+
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 5px;
+        }
+
+        .number-btn {
+            aspect-ratio: 1;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .dark-theme .number-btn {
+            background: #2a2a4a;
+            border-color: #764ba2;
+            color: #a78bfa;
+        }
+
+        .number-btn:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .number-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 12px;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .action-btn.note-btn.active {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3);
+        }
+
+        .action-btn.delete-btn {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .action-btn.hint-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .action-btn.give-up-btn {
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            animation: modalPop 0.3s ease;
+        }
+
+        .dark-theme .modal-content {
+            background: #1a1a2e;
+            color: white;
+        }
+
+        @keyframes modalPop {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+
+        .modal-content p {
+            margin: 10px 0;
+            font-size: 18px;
+        }
+
+        .modal-content button {
+            margin-top: 20px;
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .modal-content button:hover {
+            background: #5a5fd6;
+            transform: translateY(-2px);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 480px) {
+            .main-content {
+                padding: 15px;
+                border-radius: 15px;
+            }
+
+            .header {
+                padding: 12px 15px;
+                border-radius: 12px;
+            }
+
+            .logo h1 {
+                font-size: 20px;
+            }
+
+            .logo-icon {
+                font-size: 28px;
+            }
+
+            .theme-btn,
+            .history-btn {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+            }
+
+            .difficulty-selector {
+                gap: 8px;
+            }
+
+            .diff-btn,
+            .new-game-btn {
+                padding: 8px 16px;
+                font-size: 12px;
+            }
+
+            .sudoku-board {
+                border-width: 2px;
+            }
+
+            .cell {
+                width: 38px;
+                height: 38px;
+                font-size: 18px;
+            }
+
+            .cell.border-right {
+                border-right-width: 2px;
+            }
+
+            .cell.border-bottom {
+                border-bottom-width: 2px;
+            }
+
+            .note-cell {
+                font-size: 8px;
+            }
+
+            .info-bar {
+                gap: 20px;
+                padding: 12px;
+            }
+
+            .timer,
+            .difficulty-display {
+                font-size: 14px;
+            }
+
+            .timer-icon,
+            .difficulty-icon {
+                font-size: 18px;
+            }
+
+            .number-pad {
+                gap: 4px;
+            }
+
+            .number-btn {
+                font-size: 16px;
+                border-radius: 6px;
+            }
+
+            .action-buttons {
+                gap: 8px;
+            }
+
+            .action-btn {
+                padding: 10px;
+                font-size: 18px;
+                border-radius: 8px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .cell {
+                width: 34px;
+                height: 34px;
+                font-size: 16px;
+            }
+
+            .number-btn {
+                font-size: 14px;
+            }
+
+            .action-btn {
+                padding: 8px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body class="light-theme">
+    <div class="app">
+        <header class="header">
+            <div class="logo">
+                <span class="logo-icon">🧩</span>
+                <h1>每日数独</h1>
+            </div>
+            <div class="header-actions">
+                <button class="theme-btn" id="themeBtn" title="切换主题">🌙</button>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <div class="difficulty-selector">
+                <button class="diff-btn active" data-difficulty="easy">简单</button>
+                <button class="diff-btn" data-difficulty="medium">中等</button>
+                <button class="diff-btn" data-difficulty="hard">困难</button>
+                <button class="new-game-btn" id="newGameBtn">新游戏</button>
+            </div>
+
+            <div class="sudoku-board" id="board"></div>
+
+            <div class="control-panel">
+                <div class="info-bar">
+                    <div class="timer">
+                        <span class="timer-icon">⏱️</span>
+                        <span class="timer-text" id="timer">00:00</span>
+                    </div>
+                    <div class="difficulty-display">
+                        <span class="difficulty-icon">🎯</span>
+                        <span class="difficulty-text" id="difficultyText">中等</span>
+                    </div>
+                </div>
+
+                <div class="number-pad" id="numberPad"></div>
+
+                <div class="action-buttons">
+                    <button class="action-btn delete-btn" id="deleteBtn" title="删除">🗑️</button>
+                    <button class="action-btn note-btn" id="noteBtn" title="笔记模式">📝</button>
+                    <button class="action-btn undo-btn" id="undoBtn" title="撤销">↩️</button>
+                    <button class="action-btn redo-btn" id="redoBtn" title="重做">↪️</button>
+                    <button class="action-btn check-btn" id="checkBtn" title="检查答案">✅</button>
+                    <button class="action-btn hint-btn" id="hintBtn" title="提示">💡</button>
+                    <button class="action-btn pause-btn" id="pauseBtn" title="暂停">⏸️</button>
+                    <button class="action-btn give-up-btn" id="giveUpBtn" title="放弃">🏳️</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal hidden" id="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle">🎉 恭喜完成！</h2>
+            <p id="modalMessage">用时: 00:00</p>
+            <button id="modalBtn">开始新游戏</button>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            board: [],
+            solution: [],
+            initialBoard: [],
+            selectedCell: null,
+            difficulty: 'medium',
+            theme: 'light',
+            timer: 0,
+            isPaused: false,
+            history: [],
+            historyIndex: -1,
+            notes: {},
+            noteMode: false,
+            errors: [],
+            gameCompleted: false
+        };
+
+        function generateSudoku(difficulty = 'medium') {
+            const board = Array(9).fill(null).map(() => Array(9).fill(0));
+            fillBoard(board);
+            const solution = board.map(row => [...row]);
+            
+            const holes = getHolesByDifficulty(difficulty);
+            removeNumbers(board, holes);
+            
+            return {
+                puzzle: board,
+                solution: solution,
+                difficulty: difficulty
+            };
+        }
+
+        function getHolesByDifficulty(difficulty) {
+            switch (difficulty) {
+                case 'easy': return 35;
+                case 'medium': return 45;
+                case 'hard': return 55;
+                default: return 45;
+            }
+        }
+
+        function fillBoard(board) {
+            const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+            
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    if (board[row][col] === 0) {
+                        const shuffled = shuffleArray([...numbers]);
+                        for (const num of shuffled) {
+                            if (isValidMove(board, row, col, num)) {
+                                board[row][col] = num;
+                                if (fillBoard(board)) {
+                                    return true;
+                                }
+                                board[row][col] = 0;
+                            }
+                        }
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function removeNumbers(board, holes) {
+            const positions = [];
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    positions.push([row, col]);
+                }
+            }
+            
+            const shuffled = shuffleArray(positions);
+            
+            for (let i = 0; i < holes && i < shuffled.length; i++) {
+                const [row, col] = shuffled[i];
+                board[row][col] = 0;
+            }
+        }
+
+        function isValidMove(board, row, col, num) {
+            for (let i = 0; i < 9; i++) {
+                if (board[row][i] === num) return false;
+                if (board[i][col] === num) return false;
+            }
+            
+            const boxRow = Math.floor(row / 3) * 3;
+            const boxCol = Math.floor(col / 3) * 3;
+            
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    if (board[boxRow + i][boxCol + j] === num) return false;
+                }
+            }
+            
+            return true;
+        }
+
+        function findErrors(board, solution) {
+            const errors = [];
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    if (board[row][col] !== 0 && board[row][col] !== solution[row][col]) {
+                        errors.push({ row, col });
+                    }
+                }
+            }
+            return errors;
+        }
+
+        function getHint(board, solution) {
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    if (board[row][col] === 0) {
+                        return { row, col, value: solution[row][col] };
+                    }
+                }
+            }
+            return null;
+        }
+
+        function isComplete(board) {
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    if (board[row][col] === 0) return false;
+                }
+            }
+            return true;
+        }
+
+        function getBoxIndex(row, col) {
+            return Math.floor(row / 3) * 3 + Math.floor(col / 3);
+        }
+
+        function renderBoard() {
+            const boardEl = document.getElementById('board');
+            boardEl.innerHTML = '';
+            
+            for (let row = 0; row < 9; row++) {
+                const rowEl = document.createElement('div');
+                rowEl.className = 'board-row';
+                
+                for (let col = 0; col < 9; col++) {
+                    const cellEl = document.createElement('div');
+                    cellEl.className = getCellClassName(row, col);
+                    cellEl.dataset.row = row;
+                    cellEl.dataset.col = col;
+                    cellEl.innerHTML = getCellContent(row, col);
+                    cellEl.addEventListener('click', () => handleCellClick(row, col));
+                    rowEl.appendChild(cellEl);
+                }
+                
+                boardEl.appendChild(rowEl);
+            }
+        }
+
+        function getCellClassName(row, col) {
+            const classes = ['cell'];
+            
+            if (state.initialBoard[row][col] !== 0) {
+                classes.push('initial');
+            } else if (state.board[row][col] !== 0) {
+                classes.push('user-input');
+            }
+            
+            if (state.selectedCell && state.selectedCell.row === row && state.selectedCell.col === col) {
+                classes.push('selected');
+            }
+            
+            if (state.selectedCell) {
+                if (state.selectedCell.row === row || state.selectedCell.col === col || 
+                    getBoxIndex(state.selectedCell.row, state.selectedCell.col) === getBoxIndex(row, col)) {
+                    classes.push('related');
+                }
+                
+                if (state.board[row][col] !== 0 && 
+                    state.board[row][col] === state.board[state.selectedCell.row][state.selectedCell.col]) {
+                    classes.push('same-number');
+                }
+            }
+            
+            if (state.errors.some(e => e.row === row && e.col === col)) {
+                classes.push('error');
+            }
+            
+            if (col % 3 === 2 && col !== 8) {
+                classes.push('border-right');
+            }
+            
+            if (row % 3 === 2 && row !== 8) {
+                classes.push('border-bottom');
+            }
+            
+            return classes.join(' ');
+        }
+
+        function getCellContent(row, col) {
+            if (state.board[row][col] !== 0) {
+                return state.board[row][col];
+            }
+            
+            const cellNotes = state.notes[`${row}-${col}`];
+            if (cellNotes && cellNotes.length > 0) {
+                let notesHtml = '<div class="notes">';
+                for (let num = 1; num <= 9; num++) {
+                    notesHtml += `<span class="note-cell ${cellNotes.includes(num) ? 'active' : ''}">${cellNotes.includes(num) ? num : ''}</span>`;
+                }
+                notesHtml += '</div>';
+                return notesHtml;
+            }
+            
+            return '';
+        }
+
+        function renderNumberPad() {
+            const padEl = document.getElementById('numberPad');
+            padEl.innerHTML = '';
+            
+            for (let num = 1; num <= 9; num++) {
+                const btn = document.createElement('button');
+                btn.className = 'number-btn';
+                btn.textContent = num;
+                btn.disabled = state.gameCompleted;
+                btn.addEventListener('click', () => handleNumberInput(num));
+                padEl.appendChild(btn);
+            }
+        }
+
+        function handleCellClick(row, col) {
+            if (state.isPaused || state.gameCompleted) return;
+            state.selectedCell = { row, col };
+            renderBoard();
+        }
+
+        function handleNumberInput(num) {
+            if (!state.selectedCell || state.isPaused || state.gameCompleted) return;
+            const { row, col } = state.selectedCell;
+            
+            if (state.initialBoard[row][col] !== 0) return;
+
+            if (state.noteMode) {
+                const cellNotes = state.notes[`${row}-${col}`] || [];
+                const newNotes = cellNotes.includes(num)
+                    ? cellNotes.filter(n => n !== num)
+                    : [...cellNotes, num].sort((a, b) => a - b);
+                state.notes[`${row}-${col}`] = newNotes;
+            } else {
+                const newBoard = state.board.map(r => [...r]);
+                newBoard[row][col] = num;
+                
+                const newHistory = state.history.slice(0, state.historyIndex + 1);
+                newHistory.push(newBoard);
+                state.history = newHistory;
+                state.historyIndex = newHistory.length - 1;
+                
+                state.board = newBoard;
+                state.notes[`${row}-${col}`] = [];
+                
+                if (isComplete(newBoard)) {
+                    const errorList = findErrors(newBoard, state.solution);
+                    if (errorList.length === 0) {
+                        state.gameCompleted = true;
+                        showModal('🎉 恭喜完成！', `用时: ${formatTime(state.timer)}`, '开始新游戏');
+                    }
+                }
+            }
+            
+            renderBoard();
+            updateButtonStates();
+        }
+
+        function handleDelete() {
+            if (!state.selectedCell || state.isPaused || state.gameCompleted) return;
+            const { row, col } = state.selectedCell;
+            
+            if (state.initialBoard[row][col] !== 0) return;
+
+            const newBoard = state.board.map(r => [...r]);
+            newBoard[row][col] = 0;
+            
+            const newHistory = state.history.slice(0, state.historyIndex + 1);
+            newHistory.push(newBoard);
+            state.history = newHistory;
+            state.historyIndex = newHistory.length - 1;
+            
+            state.board = newBoard;
+            renderBoard();
+            updateButtonStates();
+        }
+
+        function handleUndo() {
+            if (state.historyIndex > 0) {
+                state.historyIndex--;
+                state.board = state.history[state.historyIndex];
+                renderBoard();
+                updateButtonStates();
+            }
+        }
+
+        function handleRedo() {
+            if (state.historyIndex < state.history.length - 1) {
+                state.historyIndex++;
+                state.board = state.history[state.historyIndex];
+                renderBoard();
+                updateButtonStates();
+            }
+        }
+
+        function handleCheck() {
+            const errorList = findErrors(state.board, state.solution);
+            state.errors = errorList;
+            renderBoard();
+            setTimeout(() => {
+                state.errors = [];
+                renderBoard();
+            }, 3000);
+        }
+
+        function handleHint() {
+            const hint = getHint(state.board, state.solution);
+            if (hint) {
+                const newBoard = state.board.map(r => [...r]);
+                newBoard[hint.row][hint.col] = hint.value;
+                
+                const newHistory = state.history.slice(0, state.historyIndex + 1);
+                newHistory.push(newBoard);
+                state.history = newHistory;
+                state.historyIndex = newHistory.length - 1;
+                
+                state.board = newBoard;
+                state.notes[`${hint.row}-${hint.col}`] = [];
+                
+                if (isComplete(newBoard)) {
+                    state.gameCompleted = true;
+                    showModal('🎉 恭喜完成！', `用时: ${formatTime(state.timer)}`, '开始新游戏');
+                }
+                
+                renderBoard();
+                updateButtonStates();
+            }
+        }
+
+        function handleGiveUp() {
+            state.board = state.solution.map(row => [...row]);
+            state.gameCompleted = true;
+            renderBoard();
+            updateButtonStates();
+        }
+
+        function togglePause() {
+            state.isPaused = !state.isPaused;
+            document.getElementById('pauseBtn').textContent = state.isPaused ? '▶️' : '⏸️';
+            
+            if (state.isPaused) {
+                showModal('游戏暂停', '', '继续游戏', () => {
+                    state.isPaused = false;
+                    document.getElementById('pauseBtn').textContent = '⏸️';
+                    hideModal();
+                });
+            }
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'light' ? 'dark' : 'light';
+            document.body.className = `${state.theme}-theme`;
+            document.getElementById('themeBtn').textContent = state.theme === 'light' ? '🌙' : '☀️';
+        }
+
+        function startNewGame() {
+            const game = generateSudoku(state.difficulty);
+            state.board = game.puzzle.map(row => [...row]);
+            state.solution = game.solution;
+            state.initialBoard = game.puzzle.map(row => [...row]);
+            state.selectedCell = null;
+            state.timer = 0;
+            state.isPaused = false;
+            state.history = [game.puzzle.map(row => [...row])];
+            state.historyIndex = 0;
+            state.notes = {};
+            state.noteMode = false;
+            state.errors = [];
+            state.gameCompleted = false;
+            
+            document.getElementById('pauseBtn').textContent = '⏸️';
+            document.getElementById('noteBtn').classList.remove('active');
+            
+            renderBoard();
+            renderNumberPad();
+            updateButtonStates();
+            updateDifficultyText();
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function updateTimer() {
+            if (!state.isPaused && !state.gameCompleted) {
+                state.timer++;
+                document.getElementById('timer').textContent = formatTime(state.timer);
+            }
+        }
+
+        function updateButtonStates() {
+            document.getElementById('undoBtn').disabled = state.historyIndex <= 0 || state.gameCompleted;
+            document.getElementById('redoBtn').disabled = state.historyIndex >= state.history.length - 1 || state.gameCompleted;
+            document.getElementById('deleteBtn').disabled = state.gameCompleted;
+            document.getElementById('checkBtn').disabled = state.gameCompleted;
+            document.getElementById('hintBtn').disabled = state.gameCompleted;
+            document.getElementById('giveUpBtn').disabled = state.gameCompleted;
+            document.getElementById('pauseBtn').disabled = state.gameCompleted;
+            
+            const numberBtns = document.querySelectorAll('.number-btn');
+            numberBtns.forEach(btn => btn.disabled = state.gameCompleted);
+        }
+
+        function updateDifficultyText() {
+            const texts = { easy: '简单', medium: '中等', hard: '困难' };
+            document.getElementById('difficultyText').textContent = texts[state.difficulty];
+        }
+
+        function showModal(title, message, btnText, callback) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('modalBtn').textContent = btnText;
+            document.getElementById('modal').classList.remove('hidden');
+            
+            const btn = document.getElementById('modalBtn');
+            btn.onclick = () => {
+                hideModal();
+                if (callback) {
+                    callback();
+                } else if (title.includes('完成')) {
+                    startNewGame();
+                }
+            };
+        }
+
+        function hideModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        function init() {
+            document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+            document.getElementById('newGameBtn').addEventListener('click', startNewGame);
+            document.getElementById('deleteBtn').addEventListener('click', handleDelete);
+            document.getElementById('undoBtn').addEventListener('click', handleUndo);
+            document.getElementById('redoBtn').addEventListener('click', handleRedo);
+            document.getElementById('checkBtn').addEventListener('click', handleCheck);
+            document.getElementById('hintBtn').addEventListener('click', handleHint);
+            document.getElementById('giveUpBtn').addEventListener('click', handleGiveUp);
+            document.getElementById('pauseBtn').addEventListener('click', togglePause);
+            
+            document.getElementById('noteBtn').addEventListener('click', () => {
+                state.noteMode = !state.noteMode;
+                document.getElementById('noteBtn').classList.toggle('active', state.noteMode);
+            });
+            
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    state.difficulty = e.target.dataset.difficulty;
+                    startNewGame();
+                });
+            });
+            
+            startNewGame();
+            setInterval(updateTimer, 1000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
