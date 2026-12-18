@@ -1,1140 +1,266 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-Hans">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>每日数独</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-            min-height: 100vh;
-            transition: background 0.3s ease;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
-
-        body.light-theme {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        }
-
-        body.dark-theme {
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-        }
-
-        .app {
-            width: 100%;
-            max-width: 600px;
-        }
-
-        .main-content {
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 20px;
-            padding: 20px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-        }
-
-        .dark-theme .main-content {
-            background: rgba(30, 30, 50, 0.95);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-        }
-
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 15px 20px;
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 15px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-        }
-
-        .dark-theme .header {
-            background: rgba(30, 30, 50, 0.95);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-        }
-
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .logo-icon {
-            font-size: 32px;
-        }
-
-        .header h1 {
-            font-size: 24px;
-            font-weight: 700;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .header-actions {
-            display: flex;
-            gap: 10px;
-        }
-
-        .theme-btn,
-        .history-btn {
-            width: 40px;
-            height: 40px;
-            border: none;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 10px;
-            cursor: pointer;
-            font-size: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.3s ease;
-        }
-
-        .theme-btn:hover,
-        .history-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-        }
-
-        .difficulty-selector {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        .diff-btn {
-            padding: 10px 20px;
-            border: 2px solid #667eea;
-            background: transparent;
-            color: #667eea;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 600;
-            transition: all 0.3s ease;
-        }
-
-        .diff-btn:hover {
-            background: #667eea;
-            color: white;
-        }
-
-        .diff-btn.active {
-            background: #667eea;
-            color: white;
-        }
-
-        .new-game-btn {
-            padding: 10px 20px;
-            background: #764ba2;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 600;
-            transition: all 0.3s ease;
-        }
-
-        .new-game-btn:hover {
-            background: #5a3a7a;
-            transform: translateY(-2px);
-        }
-
-        .sudoku-board {
-            display: flex;
-            flex-direction: column;
-            gap: 0;
-            background: #fff;
-            border: 3px solid #667eea;
-            border-radius: 10px;
-            overflow: hidden;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.2);
-        }
-
-        .dark-theme .sudoku-board {
-            background: #2a2a4a;
-            border-color: #764ba2;
-            box-shadow: 0 4px 16px rgba(118, 75, 162, 0.3);
-        }
-
-        .board-row {
-            display: flex;
-            gap: 0;
-        }
-
-        .cell {
-            width: 50px;
-            height: 50px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            font-weight: 600;
-            cursor: pointer;
-            border: 1px solid #e0e0e0;
-            transition: all 0.2s ease;
-            position: relative;
-        }
-
-        .dark-theme .cell {
-            border-color: #3a3a5a;
-            color: #fff;
-        }
-
-        .cell:hover:not(.initial) {
-            background: rgba(102, 126, 234, 0.1);
-        }
-
-        .cell.initial {
-            color: #667eea;
-            background: rgba(102, 126, 234, 0.05);
-            cursor: default;
-        }
-
-        .dark-theme .cell.initial {
-            color: #a78bfa;
-            background: rgba(167, 139, 250, 0.1);
-        }
-
-        .cell.user-input {
-            color: #333;
-        }
-
-        .dark-theme .cell.user-input {
-            color: #e0e0e0;
-        }
-
-        .cell.selected {
-            background: #667eea !important;
-            color: white !important;
-        }
-
-        .cell.related {
-            background: rgba(102, 126, 234, 0.15);
-        }
-
-        .dark-theme .cell.related {
-            background: rgba(167, 139, 250, 0.15);
-        }
-
-        .cell.same-number {
-            background: rgba(255, 193, 7, 0.3);
-        }
-
-        .cell.error {
-            background: rgba(244, 67, 54, 0.2) !important;
-            color: #f44336 !important;
-            animation: shake 0.5s ease;
-        }
-
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-5px); }
-            75% { transform: translateX(5px); }
-        }
-
-        .cell.border-right {
-            border-right: 3px solid #667eea;
-        }
-
-        .dark-theme .cell.border-right {
-            border-right-color: #764ba2;
-        }
-
-        .cell.border-bottom {
-            border-bottom: 3px solid #667eea;
-        }
-
-        .dark-theme .cell.border-bottom {
-            border-bottom-color: #764ba2;
-        }
-
-        .notes {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            grid-template-rows: repeat(3, 1fr);
-            width: 100%;
-            height: 100%;
-            padding: 2px;
-        }
-
-        .note-cell {
-            font-size: 10px;
-            color: #999;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .dark-theme .note-cell {
-            color: #777;
-        }
-
-        .note-cell.active {
-            color: #667eea;
-            font-weight: 600;
-        }
-
-        .dark-theme .note-cell.active {
-            color: #a78bfa;
-        }
-
-        .control-panel {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-
-        .info-bar {
-            display: flex;
-            justify-content: center;
-            gap: 30px;
-            padding: 15px;
-            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
-            border-radius: 10px;
-        }
-
-        .timer,
-        .difficulty-display {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 16px;
-            font-weight: 600;
-            color: #667eea;
-        }
-
-        .dark-theme .timer,
-        .dark-theme .difficulty-display {
-            color: #a78bfa;
-        }
-
-        .timer-icon,
-        .difficulty-icon {
-            font-size: 20px;
-        }
-
-        .number-pad {
-            display: grid;
-            grid-template-columns: repeat(9, 1fr);
-            gap: 5px;
-        }
-
-        .number-btn {
-            aspect-ratio: 1;
-            border: 2px solid #667eea;
-            background: white;
-            color: #667eea;
-            border-radius: 8px;
-            font-size: 20px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .dark-theme .number-btn {
-            background: #2a2a4a;
-            border-color: #764ba2;
-            color: #a78bfa;
-        }
-
-        .number-btn:hover:not(:disabled) {
-            background: #667eea;
-            color: white;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-        }
-
-        .number-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .action-buttons {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-        }
-
-        .action-btn {
-            padding: 12px;
-            border: none;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 10px;
-            font-size: 20px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .action-btn:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-        }
-
-        .action-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            transform: none !important;
-        }
-
-        .action-btn.note-btn.active {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3);
-        }
-
-        .action-btn.delete-btn {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-        }
-
-        .action-btn.hint-btn {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        }
-
-        .action-btn.give-up-btn {
-            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
-        }
-
-        .modal {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.7);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-
-        .modal-content {
-            background: white;
-            padding: 40px;
-            border-radius: 20px;
-            text-align: center;
-            animation: modalPop 0.3s ease;
-        }
-
-        .dark-theme .modal-content {
-            background: #1a1a2e;
-            color: white;
-        }
-
-        @keyframes modalPop {
-            from {
-                transform: scale(0.8);
-                opacity: 0;
-            }
-            to {
-                transform: scale(1);
-                opacity: 1;
-            }
-        }
-
-        .modal-content h2 {
-            margin-bottom: 20px;
-            color: #667eea;
-        }
-
-        .modal-content p {
-            margin: 10px 0;
-            font-size: 18px;
-        }
-
-        .modal-content button {
-            margin-top: 20px;
-            padding: 12px 30px;
-            background: #667eea;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 16px;
-            font-weight: 600;
-            transition: all 0.3s ease;
-        }
-
-        .modal-content button:hover {
-            background: #5a5fd6;
-            transform: translateY(-2px);
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        @media (max-width: 480px) {
-            .main-content {
-                padding: 15px;
-                border-radius: 15px;
-            }
-
-            .header {
-                padding: 12px 15px;
-                border-radius: 12px;
-            }
-
-            .logo h1 {
-                font-size: 20px;
-            }
-
-            .logo-icon {
-                font-size: 28px;
-            }
-
-            .theme-btn,
-            .history-btn {
-                width: 36px;
-                height: 36px;
-                font-size: 16px;
-            }
-
-            .difficulty-selector {
-                gap: 8px;
-            }
-
-            .diff-btn,
-            .new-game-btn {
-                padding: 8px 16px;
-                font-size: 12px;
-            }
-
-            .sudoku-board {
-                border-width: 2px;
-            }
-
-            .cell {
-                width: 38px;
-                height: 38px;
-                font-size: 18px;
-            }
-
-            .cell.border-right {
-                border-right-width: 2px;
-            }
-
-            .cell.border-bottom {
-                border-bottom-width: 2px;
-            }
-
-            .note-cell {
-                font-size: 8px;
-            }
-
-            .info-bar {
-                gap: 20px;
-                padding: 12px;
-            }
-
-            .timer,
-            .difficulty-display {
-                font-size: 14px;
-            }
-
-            .timer-icon,
-            .difficulty-icon {
-                font-size: 18px;
-            }
-
-            .number-pad {
-                gap: 4px;
-            }
-
-            .number-btn {
-                font-size: 16px;
-                border-radius: 6px;
-            }
-
-            .action-buttons {
-                gap: 8px;
-            }
-
-            .action-btn {
-                padding: 10px;
-                font-size: 18px;
-                border-radius: 8px;
-            }
-        }
-
-        @media (max-width: 360px) {
-            .cell {
-                width: 34px;
-                height: 34px;
-                font-size: 16px;
-            }
-
-            .number-btn {
-                font-size: 14px;
-            }
-
-            .action-btn {
-                padding: 8px;
-                font-size: 16px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#172632">
+  <title>澳门减碳小游戏 · 培正红蓝小镇</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="light-theme">
-    <div class="app">
-        <header class="header">
-            <div class="logo">
-                <span class="logo-icon">🧩</span>
-                <h1>每日数独</h1>
-            </div>
-            <div class="header-actions">
-                <button class="theme-btn" id="themeBtn" title="切换主题">🌙</button>
-            </div>
-        </header>
+<body data-phase="loading">
+  <canvas id="scene" aria-label="澳门培正低碳小镇 3D 场景"></canvas>
+  <div id="cinema-bars" aria-hidden="true"><i class="top"></i><i class="bottom"></i></div>
+  <div id="labels" aria-live="off"></div>
+  <div id="floaters"></div>
+  <canvas id="fx"></canvas>
 
-        <div class="main-content">
-            <div class="difficulty-selector">
-                <button class="diff-btn active" data-difficulty="easy">简单</button>
-                <button class="diff-btn" data-difficulty="medium">中等</button>
-                <button class="diff-btn" data-difficulty="hard">困难</button>
-                <button class="new-game-btn" id="newGameBtn">新游戏</button>
-            </div>
+  <!-- LOADING -->
+  <section id="loading" class="overlay show">
+    <div class="loading-inner">
+      <div class="l-shield"><i></i><b>正</b></div>
+      <h1 class="loading-title">澳门减碳小游戏</h1>
+      <p class="loading-sub" id="loading-sub">正在搭建红蓝小镇…</p>
+      <div class="loading-bar"><i></i></div>
+    </div>
+  </section>
 
-            <div class="sudoku-board" id="board"></div>
-
-            <div class="control-panel">
-                <div class="info-bar">
-                    <div class="timer">
-                        <span class="timer-icon">⏱️</span>
-                        <span class="timer-text" id="timer">00:00</span>
-                    </div>
-                    <div class="difficulty-display">
-                        <span class="difficulty-icon">🎯</span>
-                        <span class="difficulty-text" id="difficultyText">中等</span>
-                    </div>
-                </div>
-
-                <div class="number-pad" id="numberPad"></div>
-
-                <div class="action-buttons">
-                    <button class="action-btn delete-btn" id="deleteBtn" title="删除">🗑️</button>
-                    <button class="action-btn note-btn" id="noteBtn" title="笔记模式">📝</button>
-                    <button class="action-btn undo-btn" id="undoBtn" title="撤销">↩️</button>
-                    <button class="action-btn redo-btn" id="redoBtn" title="重做">↪️</button>
-                    <button class="action-btn check-btn" id="checkBtn" title="检查答案">✅</button>
-                    <button class="action-btn hint-btn" id="hintBtn" title="提示">💡</button>
-                    <button class="action-btn pause-btn" id="pauseBtn" title="暂停">⏸️</button>
-                    <button class="action-btn give-up-btn" id="giveUpBtn" title="放弃">🏳️</button>
-                </div>
-            </div>
-        </div>
+  <!-- START SCREEN -->
+  <section id="start-screen" class="overlay screen-start">
+    <div class="start-left">
+      <div class="eyebrow"><i class="dot red"></i><i class="dot blue"></i>MACAU · PUI CHING · LOW-CARBON TOWN</div>
+      <h1 class="game-title" aria-label="澳门减碳小游戏">
+        <span style="--i:0;--c:#fff7e6">澳</span><span style="--i:1;--c:#d8ecff">门</span><span style="--i:2;--c:#ffd978">减</span><span style="--i:3;--c:#9ff0c8">碳</span><span style="--i:4;--c:#fff7e6">小</span><span style="--i:5;--c:#ffc9b8">游</span><span style="--i:6;--c:#fff7e6">戏</span>
+      </h1>
+      <p class="title-tagline">在 3D 半岛小镇里，把碳排放从 <b>120</b> 降到 <b>25</b>。</p>
+      <div class="title-chips">
+        <span class="chip"><b>17</b> 项低碳改造</span>
+        <span class="chip"><b>30s</b> 工资到账</span>
+        <span class="chip"><b>8 + 9</b> 主线与复线</span>
+        <span class="chip"><b>S / A / B / C</b> 四档评级</span>
+      </div>
     </div>
 
-    <div class="modal hidden" id="modal">
-        <div class="modal-content">
-            <h2 id="modalTitle">🎉 恭喜完成！</h2>
-            <p id="modalMessage">用时: 00:00</p>
-            <button id="modalBtn">开始新游戏</button>
+    <button id="btn-start" class="start-cta" type="button">
+      <span class="cta-ring"></span>
+      <span class="cta-play" aria-hidden="true"></span>
+      <span class="cta-text">开始游戏</span>
+      <span class="cta-sub">START THE TOWN</span>
+    </button>
+
+    <aside class="start-rules glass">
+      <h3>怎么玩</h3>
+      <ul>
+        <li><b>主线任务</b><span>电动大巴、屋顶光伏、清洁电厂、酒店智控……减排多、投入大（8 项）</span></li>
+        <li><b>复线任务</b><span>节水龙头、护眼灯、感应路灯……花钱少、积少成多（9 项）</span></li>
+        <li><b>工资与奖金</b><span>每 30 秒到账 MOP 75；减碳 25% / 50% / 75% 另有阶段奖金</span></li>
+        <li><b>最终评分</b><span>主线 40% · 复线 25% · 速度 25% · 深度 10%</span></li>
+      </ul>
+      <p class="rules-foot">拖动环绕小镇 · 滚轮缩放 · 点击发光圆标查看改造</p>
+    </aside>
+
+    <footer class="start-credit">澳门培正中学 · 红蓝儿女 · 至善至正　|　一座会呼吸的 3D 低碳小镇</footer>
+  </section>
+
+  <!-- INTRO -->
+  <section id="intro" class="overlay screen-intro">
+    <div class="intro-top">
+      <span class="intro-badge"><i></i>开场白</span>
+      <button id="btn-skip" class="ghost-btn" type="button">跳过 ›</button>
+    </div>
+    <div class="intro-lines" id="intro-lines"></div>
+    <div class="subtitle-bar">
+      <span class="subtitle-tag">字幕</span>
+      <p id="subtitle-text" class="subtitle-text">在这个小镇里，你要促进发展，减少碳排放是主要任务，Hush Hush。</p>
+    </div>
+    <button id="btn-go" class="go-btn" type="button" disabled><span>开始行动</span><i class="go-arrow"></i></button>
+  </section>
+
+  <!-- HUD -->
+  <div id="hud">
+    <header class="hud-top">
+      <div class="brand glass">
+        <div class="brand-shield"><i class="bs-left"></i><i class="bs-right"></i><b>正</b></div>
+        <div class="brand-text"><strong>澳门减碳小镇</strong><small>PUI CHING · LOW-CARBON TOWN</small></div>
+      </div>
+
+      <div class="gauge-card glass" id="gauge-card">
+        <div class="gauge-head">
+          <div class="gauge-label">小镇碳排放 <span class="gauge-unit">碳排指数</span></div>
+          <div class="gauge-reduce">已减碳 <b id="reduce-pct">0%</b></div>
         </div>
+        <div class="gauge-value-row">
+          <span id="gauge-value">120.0</span>
+          <span class="gauge-goal">目标 ≤ <b>25.0</b></span>
+        </div>
+        <div class="gauge-bar">
+          <div class="gauge-track">
+            <div class="gauge-zone z1"></div><div class="gauge-zone z2"></div><div class="gauge-zone z3"></div>
+            <div id="gauge-fill" class="gauge-fill"></div>
+            <div class="gauge-tick" style="left:75%"><i>-25%</i></div>
+            <div class="gauge-tick" style="left:50%"><i>-50%</i></div>
+            <div class="gauge-tick" style="left:25%"><i>-75%</i></div>
+            <div class="gauge-goal-line"></div>
+          </div>
+          <div class="gauge-scale"><span style="left:100%">120</span><span style="left:75%">90</span><span style="left:50%">60</span><span style="left:25%">30</span></div>
+        </div>
+        <div class="gauge-milestones" id="gauge-milestones"></div>
+      </div>
+
+      <div class="hud-right">
+        <div class="funds-card glass">
+          <div class="funds-main">
+            <span class="funds-cur">MOP</span>
+            <strong id="funds-value">$260</strong>
+            <span id="funds-delta" class="funds-delta"></span>
+          </div>
+          <div class="salary-row">
+            <svg class="salary-ring" viewBox="0 0 36 36" aria-hidden="true">
+              <circle class="sr-bg" cx="18" cy="18" r="15"></circle>
+              <circle id="salary-arc" class="sr-arc" cx="18" cy="18" r="15"></circle>
+            </svg>
+            <div class="salary-text"><span>下次工资 <b>+75</b></span><small id="salary-in">30 秒后到账</small></div>
+          </div>
+        </div>
+        <div class="hud-btns">
+          <button id="btn-tasks-mobile" class="icon-btn glass" type="button" title="任务列表"><span>务</span></button>
+          <button id="btn-sound" class="icon-btn glass" type="button" title="音效开关"><span>音</span></button>
+          <button id="btn-help" class="icon-btn glass" type="button" title="玩法说明"><span>?</span></button>
+          <button id="btn-home" class="icon-btn glass" type="button" title="回到全景 (R)"><span>景</span></button>
+          <button id="btn-pause" class="icon-btn glass" type="button" title="暂停 (Space)"><span>停</span></button>
+        </div>
+      </div>
+    </header>
+
+    <aside id="task-panel" class="task-panel glass">
+      <div class="panel-head">
+        <div class="panel-title">改造清单 <small id="panel-progress">0 / 17</small></div>
+        <button id="btn-collapse" class="mini-btn" type="button">收起</button>
+      </div>
+      <div class="panel-tabs">
+        <button class="ptab active" data-tab="main" type="button">主线任务 <span id="tab-main-count">0/8</span></button>
+        <button class="ptab" data-tab="side" type="button">复线任务 <span id="tab-side-count">0/9</span></button>
+      </div>
+      <div id="task-list" class="task-list"></div>
+      <div class="panel-foot">主线减排多、投入大；复线花钱少、积少成多。<br>减到 <b>25.0</b> 即达标，额外减排还能加深度分。</div>
+    </aside>
+    <button id="panel-reopen" class="panel-reopen glass" type="button">任务清单</button>
+
+    <section id="detail-card" class="detail-card glass">
+      <div class="detail-empty" id="detail-empty">
+        <div class="de-icon">点</div>
+        <div class="de-text"><strong>选择一项低碳改造</strong><span>点击小镇里的发光圆标，或右侧任务卡片，查看详情与改造成效。</span></div>
+        <div class="de-keys"><kbd>拖动</kbd>旋转 <kbd>滚轮</kbd>缩放 <kbd>右键</kbd>平移</div>
+      </div>
+      <div class="detail-body" id="detail-body" hidden>
+        <div class="detail-glyph" id="detail-glyph">巴</div>
+        <div class="detail-info">
+          <div class="detail-title-row">
+            <h2 id="detail-name">绿色电动大巴</h2>
+            <span class="tag-line" id="detail-line">主线</span>
+            <span class="tag-place" id="detail-place">高士德大马路</span>
+          </div>
+          <p class="detail-blurb" id="detail-blurb"></p>
+          <div class="detail-effects">
+            <span class="eff eff-cut">减碳 <b id="detail-cut">-13.0</b></span>
+            <span class="eff eff-cost">造价 <b id="detail-cost">MOP 180</b></span>
+            <span class="eff eff-act" id="detail-action">改造：电动大巴上路，尾气与黑烟消失</span>
+          </div>
+        </div>
+        <div class="detail-cta">
+          <div class="detail-need" id="detail-need"></div>
+          <button id="btn-buy" class="buy-btn" type="button"><span id="btn-buy-text">建设改造</span><small id="btn-buy-sub">MOP 180</small></button>
+        </div>
+      </div>
+    </section>
+
+    <div class="minimap glass" id="minimap-wrap">
+      <div class="minimap-head"><span>小镇地图</span><small>点击跳转视角</small></div>
+      <canvas id="minimap" width="400" height="272"></canvas>
     </div>
 
-    <script>
-        const state = {
-            board: [],
-            solution: [],
-            initialBoard: [],
-            selectedCell: null,
-            difficulty: 'medium',
-            theme: 'light',
-            timer: 0,
-            isPaused: false,
-            history: [],
-            historyIndex: -1,
-            notes: {},
-            noteMode: false,
-            errors: [],
-            gameCompleted: false
-        };
+    <div class="hint-bar glass" id="hint-bar">
+      <span class="hint-dot"></span><span id="hint-text">点击发光圆标开始改造 · 左键拖动旋转 · 滚轮缩放 · 右键平移</span>
+    </div>
 
-        function generateSudoku(difficulty = 'medium') {
-            const board = Array(9).fill(null).map(() => Array(9).fill(0));
-            fillBoard(board);
-            const solution = board.map(row => [...row]);
-            
-            const holes = getHolesByDifficulty(difficulty);
-            removeNumbers(board, holes);
-            
-            return {
-                puzzle: board,
-                solution: solution,
-                difficulty: difficulty
-            };
-        }
+    <div id="toasts" class="toasts"></div>
 
-        function getHolesByDifficulty(difficulty) {
-            switch (difficulty) {
-                case 'easy': return 35;
-                case 'medium': return 45;
-                case 'hard': return 55;
-                default: return 45;
-            }
-        }
+    <div id="ending-banner" class="ending-banner">
+      <span class="eb-overline">TARGET ACHIEVED</span>
+      <h2>减碳达标！</h2>
+      <p id="ending-sub">小镇的天空重新变蓝了</p>
+    </div>
+  </div>
 
-        function fillBoard(board) {
-            const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-            
-            for (let row = 0; row < 9; row++) {
-                for (let col = 0; col < 9; col++) {
-                    if (board[row][col] === 0) {
-                        const shuffled = shuffleArray([...numbers]);
-                        for (const num of shuffled) {
-                            if (isValidMove(board, row, col, num)) {
-                                board[row][col] = num;
-                                if (fillBoard(board)) {
-                                    return true;
-                                }
-                                board[row][col] = 0;
-                            }
-                        }
-                        return false;
-                    }
-                }
-            }
-            return true;
-        }
+  <!-- MODALS -->
+  <div id="modal-layer" class="modal-layer">
+    <section id="modal-pause" class="modal glass" role="dialog" aria-modal="true" aria-label="暂停">
+      <div class="modal-head"><span class="modal-chip">暂停</span><h2>规划暂停中</h2><p>小镇的烟囱也歇一口气，等你回来。</p></div>
+      <div class="modal-actions">
+        <button id="btn-resume" class="primary-btn" type="button">继续规划</button>
+        <button id="btn-restart-pause" class="ghost-btn big" type="button">重新开始一局</button>
+      </div>
+      <div class="modal-tip">提示：主线减排多但造价高，工资每 30 秒到账一次；减碳达到 25 / 50 / 75% 时都会立刻发放阶段奖金。</div>
+    </section>
 
-        function shuffleArray(array) {
-            for (let i = array.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [array[i], array[j]] = [array[j], array[i]];
-            }
-            return array;
-        }
+    <section id="modal-help" class="modal glass help-modal" role="dialog" aria-modal="true" aria-label="玩法说明">
+      <button class="modal-x" data-close="help" type="button" aria-label="关闭">×</button>
+      <div class="modal-head"><span class="modal-chip">指南</span><h2>低碳规划师手册</h2><p>把小镇的碳排放从 120.0 降到 25.0，就能交出一份漂亮的成绩单。</p></div>
+      <div class="help-grid">
+        <div class="help-card"><h3><i class="hc-dot main"></i>主线任务 · 8 项</h3><p>大巴、光伏、电厂、酒店、码头、街市、校园、轻轨。每项减碳 8.5–15.0，造价 MOP 140–260，是减排主力。</p></div>
+        <div class="help-card"><h3><i class="hc-dot side"></i>复线任务 · 9 项</h3><p>节水龙头、护眼 LED、节能空调、充电桩、雨水桶、冷链、热水器、口袋花园、感应路灯。每项减碳 0.7–1.5，造价 MOP 25–55。</p></div>
+        <div class="help-card"><h3><i class="hc-dot gold"></i>经济平衡</h3><p>开局资金 MOP 260，每 30 秒工资 MOP 75。全部主线做完剩 29.0，还差至少 4.0 的复线减碳才能达标——钱要花在刀刃上。</p></div>
+        <div class="help-card"><h3><i class="hc-dot green"></i>阶段奖金</h3><p>碳排放降到 90.0 / 60.0 / 30.0 以下时，分别发放 MOP 120 / 200 / 280 奖金，帮你继续冲刺。</p></div>
+      </div>
+      <div class="help-score">
+        <h3>最终评分（满分 10000）</h3>
+        <div class="score-formula">
+          <span><b>主线</b> 每项 500</span><span><b>复线</b> 每项 ≈278</span><span><b>速度</b> 330 秒满分，720 秒归零</span><span><b>深度</b> 从 25 减到 20 满分（每 0.1 得 20 分）</span>
+        </div>
+        <div class="grade-legend">
+          <span><b>S</b> ≥ 8900 至善至正 · 红蓝典范</span><span><b>A</b> ≥ 8150 绿色先锋</span><span><b>B</b> ≥ 7000 低碳达人</span><span><b>C</b> 减碳新星</span>
+        </div>
+      </div>
+      <div class="help-controls"><b>操作：</b>左键拖动旋转 · 右键或 Shift+拖动平移 · 滚轮缩放 · 双指缩放/平移（触屏）· 点击圆标聚焦 · <kbd>R</kbd> 全景 · <kbd>Space</kbd> 暂停 · <kbd>Esc</kbd> 取消选择 / 关闭弹窗</div>
+      <div class="modal-actions"><button class="primary-btn" data-close="help" type="button">明白了</button></div>
+    </section>
 
-        function removeNumbers(board, holes) {
-            const positions = [];
-            for (let row = 0; row < 9; row++) {
-                for (let col = 0; col < 9; col++) {
-                    positions.push([row, col]);
-                }
-            }
-            
-            const shuffled = shuffleArray(positions);
-            
-            for (let i = 0; i < holes && i < shuffled.length; i++) {
-                const [row, col] = shuffled[i];
-                board[row][col] = 0;
-            }
-        }
+    <section id="modal-result" class="modal result-modal glass" role="dialog" aria-modal="true" aria-label="减碳成绩单">
+      <button id="btn-result-close" class="modal-x" type="button" aria-label="关闭">×</button>
+      <div class="result-head">
+        <div class="result-seal" id="result-seal"><span id="result-grade">A</span><small>评级</small></div>
+        <div class="result-title"><span class="rt-over">减碳成绩单 · REPORT CARD</span><h2 id="result-title-text">绿色先锋</h2><p id="result-note"></p></div>
+        <div class="result-score"><small>综合得分</small><strong id="result-score">0</strong><span>/ 10000</span></div>
+      </div>
+      <div class="result-bars">
+        <div class="rbar"><div class="rbar-top"><span>主线完成度 <em id="rb-main-tag">0 / 8</em></span><b id="rb-main-val">0</b></div><div class="rbar-track"><i id="rb-main-fill" class="rb-main"></i></div><small>权重 40% · 每项主线 500 分</small></div>
+        <div class="rbar"><div class="rbar-top"><span>复线完成度 <em id="rb-side-tag">0 / 9</em></span><b id="rb-side-val">0</b></div><div class="rbar-track"><i id="rb-side-fill" class="rb-side"></i></div><small>权重 25% · 每项复线 ≈278 分</small></div>
+        <div class="rbar"><div class="rbar-top"><span>减碳速度 <em id="rb-speed-tag">00:00</em></span><b id="rb-speed-val">0</b></div><div class="rbar-track"><i id="rb-speed-fill" class="rb-speed"></i></div><small>权重 25% · 330 秒满分，720 秒归零</small></div>
+        <div class="rbar"><div class="rbar-top"><span>碳汇深度 <em id="rb-depth-tag">25.0</em></span><b id="rb-depth-val">0</b></div><div class="rbar-track"><i id="rb-depth-fill" class="rb-depth"></i></div><small>权重 10% · 最终碳排每低于 25 一档，都有额外加分</small></div>
+      </div>
+      <div class="result-stats">
+        <div><small>达标用时</small><strong id="rs-time">00:00</strong></div>
+        <div><small>最终碳排</small><strong id="rs-carbon">25.0</strong></div>
+        <div><small>减碳总量</small><strong id="rs-cut">95.0</strong></div>
+        <div><small>阶段奖金</small><strong id="rs-bonus">MOP 600</strong></div>
+        <div><small>结余资金</small><strong id="rs-funds">MOP 0</strong></div>
+      </div>
+      <div class="result-actions">
+        <button id="btn-again" class="primary-btn" type="button">再玩一次</button>
+        <button id="btn-roam" class="ghost-btn big" type="button">继续漫步小镇</button>
+      </div>
+    </section>
+  </div>
 
-        function isValidMove(board, row, col, num) {
-            for (let i = 0; i < 9; i++) {
-                if (board[row][i] === num) return false;
-                if (board[i][col] === num) return false;
-            }
-            
-            const boxRow = Math.floor(row / 3) * 3;
-            const boxCol = Math.floor(col / 3) * 3;
-            
-            for (let i = 0; i < 3; i++) {
-                for (let j = 0; j < 3; j++) {
-                    if (board[boxRow + i][boxCol + j] === num) return false;
-                }
-            }
-            
-            return true;
-        }
+  <div id="fatal" hidden></div>
 
-        function findErrors(board, solution) {
-            const errors = [];
-            for (let row = 0; row < 9; row++) {
-                for (let col = 0; col < 9; col++) {
-                    if (board[row][col] !== 0 && board[row][col] !== solution[row][col]) {
-                        errors.push({ row, col });
-                    }
-                }
-            }
-            return errors;
-        }
-
-        function getHint(board, solution) {
-            for (let row = 0; row < 9; row++) {
-                for (let col = 0; col < 9; col++) {
-                    if (board[row][col] === 0) {
-                        return { row, col, value: solution[row][col] };
-                    }
-                }
-            }
-            return null;
-        }
-
-        function isComplete(board) {
-            for (let row = 0; row < 9; row++) {
-                for (let col = 0; col < 9; col++) {
-                    if (board[row][col] === 0) return false;
-                }
-            }
-            return true;
-        }
-
-        function getBoxIndex(row, col) {
-            return Math.floor(row / 3) * 3 + Math.floor(col / 3);
-        }
-
-        function renderBoard() {
-            const boardEl = document.getElementById('board');
-            boardEl.innerHTML = '';
-            
-            for (let row = 0; row < 9; row++) {
-                const rowEl = document.createElement('div');
-                rowEl.className = 'board-row';
-                
-                for (let col = 0; col < 9; col++) {
-                    const cellEl = document.createElement('div');
-                    cellEl.className = getCellClassName(row, col);
-                    cellEl.dataset.row = row;
-                    cellEl.dataset.col = col;
-                    cellEl.innerHTML = getCellContent(row, col);
-                    cellEl.addEventListener('click', () => handleCellClick(row, col));
-                    rowEl.appendChild(cellEl);
-                }
-                
-                boardEl.appendChild(rowEl);
-            }
-        }
-
-        function getCellClassName(row, col) {
-            const classes = ['cell'];
-            
-            if (state.initialBoard[row][col] !== 0) {
-                classes.push('initial');
-            } else if (state.board[row][col] !== 0) {
-                classes.push('user-input');
-            }
-            
-            if (state.selectedCell && state.selectedCell.row === row && state.selectedCell.col === col) {
-                classes.push('selected');
-            }
-            
-            if (state.selectedCell) {
-                if (state.selectedCell.row === row || state.selectedCell.col === col || 
-                    getBoxIndex(state.selectedCell.row, state.selectedCell.col) === getBoxIndex(row, col)) {
-                    classes.push('related');
-                }
-                
-                if (state.board[row][col] !== 0 && 
-                    state.board[row][col] === state.board[state.selectedCell.row][state.selectedCell.col]) {
-                    classes.push('same-number');
-                }
-            }
-            
-            if (state.errors.some(e => e.row === row && e.col === col)) {
-                classes.push('error');
-            }
-            
-            if (col % 3 === 2 && col !== 8) {
-                classes.push('border-right');
-            }
-            
-            if (row % 3 === 2 && row !== 8) {
-                classes.push('border-bottom');
-            }
-            
-            return classes.join(' ');
-        }
-
-        function getCellContent(row, col) {
-            if (state.board[row][col] !== 0) {
-                return state.board[row][col];
-            }
-            
-            const cellNotes = state.notes[`${row}-${col}`];
-            if (cellNotes && cellNotes.length > 0) {
-                let notesHtml = '<div class="notes">';
-                for (let num = 1; num <= 9; num++) {
-                    notesHtml += `<span class="note-cell ${cellNotes.includes(num) ? 'active' : ''}">${cellNotes.includes(num) ? num : ''}</span>`;
-                }
-                notesHtml += '</div>';
-                return notesHtml;
-            }
-            
-            return '';
-        }
-
-        function renderNumberPad() {
-            const padEl = document.getElementById('numberPad');
-            padEl.innerHTML = '';
-            
-            for (let num = 1; num <= 9; num++) {
-                const btn = document.createElement('button');
-                btn.className = 'number-btn';
-                btn.textContent = num;
-                btn.disabled = state.gameCompleted;
-                btn.addEventListener('click', () => handleNumberInput(num));
-                padEl.appendChild(btn);
-            }
-        }
-
-        function handleCellClick(row, col) {
-            if (state.isPaused || state.gameCompleted) return;
-            state.selectedCell = { row, col };
-            renderBoard();
-        }
-
-        function handleNumberInput(num) {
-            if (!state.selectedCell || state.isPaused || state.gameCompleted) return;
-            const { row, col } = state.selectedCell;
-            
-            if (state.initialBoard[row][col] !== 0) return;
-
-            if (state.noteMode) {
-                const cellNotes = state.notes[`${row}-${col}`] || [];
-                const newNotes = cellNotes.includes(num)
-                    ? cellNotes.filter(n => n !== num)
-                    : [...cellNotes, num].sort((a, b) => a - b);
-                state.notes[`${row}-${col}`] = newNotes;
-            } else {
-                const newBoard = state.board.map(r => [...r]);
-                newBoard[row][col] = num;
-                
-                const newHistory = state.history.slice(0, state.historyIndex + 1);
-                newHistory.push(newBoard);
-                state.history = newHistory;
-                state.historyIndex = newHistory.length - 1;
-                
-                state.board = newBoard;
-                state.notes[`${row}-${col}`] = [];
-                
-                if (isComplete(newBoard)) {
-                    const errorList = findErrors(newBoard, state.solution);
-                    if (errorList.length === 0) {
-                        state.gameCompleted = true;
-                        showModal('🎉 恭喜完成！', `用时: ${formatTime(state.timer)}`, '开始新游戏');
-                    }
-                }
-            }
-            
-            renderBoard();
-            updateButtonStates();
-        }
-
-        function handleDelete() {
-            if (!state.selectedCell || state.isPaused || state.gameCompleted) return;
-            const { row, col } = state.selectedCell;
-            
-            if (state.initialBoard[row][col] !== 0) return;
-
-            const newBoard = state.board.map(r => [...r]);
-            newBoard[row][col] = 0;
-            
-            const newHistory = state.history.slice(0, state.historyIndex + 1);
-            newHistory.push(newBoard);
-            state.history = newHistory;
-            state.historyIndex = newHistory.length - 1;
-            
-            state.board = newBoard;
-            renderBoard();
-            updateButtonStates();
-        }
-
-        function handleUndo() {
-            if (state.historyIndex > 0) {
-                state.historyIndex--;
-                state.board = state.history[state.historyIndex];
-                renderBoard();
-                updateButtonStates();
-            }
-        }
-
-        function handleRedo() {
-            if (state.historyIndex < state.history.length - 1) {
-                state.historyIndex++;
-                state.board = state.history[state.historyIndex];
-                renderBoard();
-                updateButtonStates();
-            }
-        }
-
-        function handleCheck() {
-            const errorList = findErrors(state.board, state.solution);
-            state.errors = errorList;
-            renderBoard();
-            setTimeout(() => {
-                state.errors = [];
-                renderBoard();
-            }, 3000);
-        }
-
-        function handleHint() {
-            const hint = getHint(state.board, state.solution);
-            if (hint) {
-                const newBoard = state.board.map(r => [...r]);
-                newBoard[hint.row][hint.col] = hint.value;
-                
-                const newHistory = state.history.slice(0, state.historyIndex + 1);
-                newHistory.push(newBoard);
-                state.history = newHistory;
-                state.historyIndex = newHistory.length - 1;
-                
-                state.board = newBoard;
-                state.notes[`${hint.row}-${hint.col}`] = [];
-                
-                if (isComplete(newBoard)) {
-                    state.gameCompleted = true;
-                    showModal('🎉 恭喜完成！', `用时: ${formatTime(state.timer)}`, '开始新游戏');
-                }
-                
-                renderBoard();
-                updateButtonStates();
-            }
-        }
-
-        function handleGiveUp() {
-            state.board = state.solution.map(row => [...row]);
-            state.gameCompleted = true;
-            renderBoard();
-            updateButtonStates();
-        }
-
-        function togglePause() {
-            state.isPaused = !state.isPaused;
-            document.getElementById('pauseBtn').textContent = state.isPaused ? '▶️' : '⏸️';
-            
-            if (state.isPaused) {
-                showModal('游戏暂停', '', '继续游戏', () => {
-                    state.isPaused = false;
-                    document.getElementById('pauseBtn').textContent = '⏸️';
-                    hideModal();
-                });
-            }
-        }
-
-        function toggleTheme() {
-            state.theme = state.theme === 'light' ? 'dark' : 'light';
-            document.body.className = `${state.theme}-theme`;
-            document.getElementById('themeBtn').textContent = state.theme === 'light' ? '🌙' : '☀️';
-        }
-
-        function startNewGame() {
-            const game = generateSudoku(state.difficulty);
-            state.board = game.puzzle.map(row => [...row]);
-            state.solution = game.solution;
-            state.initialBoard = game.puzzle.map(row => [...row]);
-            state.selectedCell = null;
-            state.timer = 0;
-            state.isPaused = false;
-            state.history = [game.puzzle.map(row => [...row])];
-            state.historyIndex = 0;
-            state.notes = {};
-            state.noteMode = false;
-            state.errors = [];
-            state.gameCompleted = false;
-            
-            document.getElementById('pauseBtn').textContent = '⏸️';
-            document.getElementById('noteBtn').classList.remove('active');
-            
-            renderBoard();
-            renderNumberPad();
-            updateButtonStates();
-            updateDifficultyText();
-        }
-
-        function formatTime(seconds) {
-            const mins = Math.floor(seconds / 60);
-            const secs = seconds % 60;
-            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-        }
-
-        function updateTimer() {
-            if (!state.isPaused && !state.gameCompleted) {
-                state.timer++;
-                document.getElementById('timer').textContent = formatTime(state.timer);
-            }
-        }
-
-        function updateButtonStates() {
-            document.getElementById('undoBtn').disabled = state.historyIndex <= 0 || state.gameCompleted;
-            document.getElementById('redoBtn').disabled = state.historyIndex >= state.history.length - 1 || state.gameCompleted;
-            document.getElementById('deleteBtn').disabled = state.gameCompleted;
-            document.getElementById('checkBtn').disabled = state.gameCompleted;
-            document.getElementById('hintBtn').disabled = state.gameCompleted;
-            document.getElementById('giveUpBtn').disabled = state.gameCompleted;
-            document.getElementById('pauseBtn').disabled = state.gameCompleted;
-            
-            const numberBtns = document.querySelectorAll('.number-btn');
-            numberBtns.forEach(btn => btn.disabled = state.gameCompleted);
-        }
-
-        function updateDifficultyText() {
-            const texts = { easy: '简单', medium: '中等', hard: '困难' };
-            document.getElementById('difficultyText').textContent = texts[state.difficulty];
-        }
-
-        function showModal(title, message, btnText, callback) {
-            document.getElementById('modalTitle').textContent = title;
-            document.getElementById('modalMessage').textContent = message;
-            document.getElementById('modalBtn').textContent = btnText;
-            document.getElementById('modal').classList.remove('hidden');
-            
-            const btn = document.getElementById('modalBtn');
-            btn.onclick = () => {
-                hideModal();
-                if (callback) {
-                    callback();
-                } else if (title.includes('完成')) {
-                    startNewGame();
-                }
-            };
-        }
-
-        function hideModal() {
-            document.getElementById('modal').classList.add('hidden');
-        }
-
-        function init() {
-            document.getElementById('themeBtn').addEventListener('click', toggleTheme);
-            document.getElementById('newGameBtn').addEventListener('click', startNewGame);
-            document.getElementById('deleteBtn').addEventListener('click', handleDelete);
-            document.getElementById('undoBtn').addEventListener('click', handleUndo);
-            document.getElementById('redoBtn').addEventListener('click', handleRedo);
-            document.getElementById('checkBtn').addEventListener('click', handleCheck);
-            document.getElementById('hintBtn').addEventListener('click', handleHint);
-            document.getElementById('giveUpBtn').addEventListener('click', handleGiveUp);
-            document.getElementById('pauseBtn').addEventListener('click', togglePause);
-            
-            document.getElementById('noteBtn').addEventListener('click', () => {
-                state.noteMode = !state.noteMode;
-                document.getElementById('noteBtn').classList.toggle('active', state.noteMode);
-            });
-            
-            document.querySelectorAll('.diff-btn').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
-                    e.target.classList.add('active');
-                    state.difficulty = e.target.dataset.difficulty;
-                    startNewGame();
-                });
-            });
-            
-            startNewGame();
-            setInterval(updateTimer, 1000);
-        }
-
-        init();
-    </script>
+  <script src="vendor/three.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/world-base.js"></script>
+  <script src="js/world-west.js"></script>
+  <script src="js/world-east-a.js"></script>
+  <script src="js/world-east-b.js"></script>
+  <script src="js/world-runtime.js"></script>
+  <script src="js/game.js"></script>
 </body>
 </html>
